@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace NvTriStripDotNet
 {
     internal class FaceInfo : IEquatable<FaceInfo>
@@ -51,35 +48,30 @@ namespace NvTriStripDotNet
             IsFake      = isFake;
         }
 
-        public override bool Equals( object obj )
+        public override bool Equals( object? obj )
         {
             return Equals( obj as FaceInfo );
         }
 
-        public bool Equals( FaceInfo other )
+        public bool Equals( FaceInfo? other )
         {
-            return other != null &&
-                     V0 == other.V0 &&
-                     V1 == other.V1 &&
-                     V2 == other.V2 &&
-                     StripId == other.StripId &&
-                     TestStripId == other.TestStripId &&
-                     ExperimentId == other.ExperimentId &&
-                     IsFake == other.IsFake;
+			if (other is null)
+			{
+				return false;
+			}
+            return  V0 == other.V0 &&
+					V1 == other.V1 &&
+                    V2 == other.V2 &&
+                    StripId == other.StripId &&
+                    TestStripId == other.TestStripId &&
+                    ExperimentId == other.ExperimentId &&
+                    IsFake == other.IsFake;
         }
 
         public override int GetHashCode()
-        {
-            var hashCode = -2028054185;
-            hashCode = hashCode * -1521134295 + V0.GetHashCode();
-            hashCode = hashCode * -1521134295 + V1.GetHashCode();
-            hashCode = hashCode * -1521134295 + V2.GetHashCode();
-            hashCode = hashCode * -1521134295 + StripId.GetHashCode();
-            hashCode = hashCode * -1521134295 + TestStripId.GetHashCode();
-            hashCode = hashCode * -1521134295 + ExperimentId.GetHashCode();
-            hashCode = hashCode * -1521134295 + IsFake.GetHashCode();
-            return hashCode;
-        }
+		{
+			return HashCode.Combine(V0, V1, V2, StripId, TestStripId, ExperimentId, IsFake);
+		}
 
         public static bool operator ==( FaceInfo info1, FaceInfo info2 )
         {

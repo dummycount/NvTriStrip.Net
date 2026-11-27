@@ -7,12 +7,12 @@ namespace NvTriStripDotNet
     /// </summary>
     internal class EdgeInfo
     {
-        public FaceInfo Face0;
-        public FaceInfo Face1;
+        public FaceInfo? Face0;
+        public FaceInfo? Face1;
         public int V0;
         public int V1;
-        public EdgeInfo NextV0;
-        public EdgeInfo NextV1;
+        public EdgeInfo? NextV0;
+        public EdgeInfo? NextV1;
 
         public EdgeInfo( int v0, int v1 )
         {

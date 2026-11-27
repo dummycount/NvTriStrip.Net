@@ -8,11 +8,11 @@ namespace NvTriStripDotNet
     /// </summary>
     internal class StripStartInfo
     {
-        public FaceInfo StartFace;
-        public EdgeInfo StartEdge;
+        public FaceInfo? StartFace;
+        public EdgeInfo? StartEdge;
         public bool ToV1;
 
-        public StripStartInfo( FaceInfo startFace, EdgeInfo startEdge, bool toV1 )
+        public StripStartInfo( FaceInfo? startFace, EdgeInfo? startEdge, bool toV1 )
         {
             StartFace = startFace;
             StartEdge = startEdge;

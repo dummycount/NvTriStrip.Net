@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Runtime.CompilerServices;
 
 namespace NvTriStripDotNet
@@ -13,7 +10,7 @@ namespace NvTriStripDotNet
     {
         private const int CACHE_INEFFICIENCY = 6;
 
-        private List<ushort> mIndices;
+        private List<ushort> mIndices = [];
         private int          mCacheSize;
         private int          mMinStripLength;
         private float        mMeshJump;
@@ -41,7 +38,7 @@ namespace NvTriStripDotNet
 
             // build the stripification info
             var allFaceInfos = new List<FaceInfo>();
-            var allEdgeInfos = new List<EdgeInfo>();
+            var allEdgeInfos = new List<EdgeInfo?>();
 
             BuildStripifyInfo( allFaceInfos, allEdgeInfos, maxIndex );
 
@@ -412,7 +409,7 @@ namespace NvTriStripDotNet
         /// <summary>
         /// Find the edge info for these two indices.
         /// </summary>
-        internal static EdgeInfo FindEdgeInfo( List<EdgeInfo> edgeInfos, int v0, int v1 )
+        internal static EdgeInfo? FindEdgeInfo( List<EdgeInfo?> edgeInfos, int v0, int v1 )
         {
             // we can get to it through either array
             // because the edge infos have a v0 and v1
@@ -445,7 +442,7 @@ namespace NvTriStripDotNet
         /// find the other face sharing these vertices
         /// exactly like the edge info above
         /// </summary>
-        internal static FaceInfo FindOtherFace( List<EdgeInfo> edgeInfos, int v0, int v1, FaceInfo faceInfo )
+        internal static FaceInfo? FindOtherFace( List<EdgeInfo?> edgeInfos, int v0, int v1, FaceInfo faceInfo )
         {
             var edgeInfo = FindEdgeInfo( edgeInfos, v0, v1 );
 
@@ -464,14 +461,14 @@ namespace NvTriStripDotNet
         /// we know that when we've made the longest strips its because
         /// we're stripifying in the same general orientation.
         /// </summary>
-        private FaceInfo FindGoodResetPoint( List<FaceInfo> faceInfos, List<EdgeInfo> edgeInfos )
+        private FaceInfo? FindGoodResetPoint( List<FaceInfo> faceInfos, List<EdgeInfo?> edgeInfos )
         {
             // we hop into different areas of the mesh to try to get
             // other large open spans done.  Areas of small strips can
             // just be left to triangle lists added at the end.
-            FaceInfo result = null;
+            FaceInfo? result = null;
 
-            if ( result == null )
+            if ( result is null )
             {
                 int numFaces = faceInfos.Count;
                 int startPoint;
@@ -528,7 +525,7 @@ namespace NvTriStripDotNet
         /// on to a different area of the mesh.  We try to jump around the mesh some, to ensure that
         /// large open spans of strips get generated.
         /// </summary>
-        private void FindAllStrips( List<StripInfo> allStrips, List<FaceInfo> allFaceInfos, List<EdgeInfo> allEdgeInfos, int numSamples )
+        private void FindAllStrips( List<StripInfo> allStrips, List<FaceInfo> allFaceInfos, List<EdgeInfo?> allEdgeInfos, int numSamples )
         {
             // the experiments
             var experimentId = 0;
@@ -556,7 +553,7 @@ namespace NvTriStripDotNet
                     // Try to find another good reset point.
                     // If there are none to be found, we are done
                     var nextFace = FindGoodResetPoint( allFaceInfos, allEdgeInfos );
-                    if ( nextFace == null )
+                    if ( nextFace is null )
                     {
                         done = true;
                         break;
@@ -697,7 +694,7 @@ namespace NvTriStripDotNet
         /// reorders these pieces to maximize cache hits
         /// The final strips are output through outStrips
         /// </summary>
-        private void SplitUpStripsAndOptimize( List<StripInfo> allStrips, List<StripInfo> outStrips, List<EdgeInfo> edgeInfos,
+        private void SplitUpStripsAndOptimize( List<StripInfo> allStrips, List<StripInfo> outStrips, List<EdgeInfo?> edgeInfos,
                                                 List<FaceInfo> outFaceList )
         {
             int threshold = mCacheSize;
@@ -1022,24 +1019,24 @@ namespace NvTriStripDotNet
             }
         }
 
-        private bool FindTraversal( List<FaceInfo> faceInfos, List<EdgeInfo> edgeInfos, StripInfo strip, StripStartInfo startInfo )
+        private bool FindTraversal( List<FaceInfo> faceInfos, List<EdgeInfo?> edgeInfos, StripInfo strip, StripStartInfo startInfo )
         {
             // if the strip was v0.v1 on the edge, then v1 will be a vertex in the next edge.
             int v = ( strip.StartInfo.ToV1 ? strip.StartInfo.StartEdge.V1 : strip.StartInfo.StartEdge.V0 );
 
-            FaceInfo untouchedFace = null;
+            FaceInfo? untouchedFace = null;
             var edgeIter = edgeInfos[v];
             while ( edgeIter != null )
             {
                 var face0 = edgeIter.Face0;
                 var face1 = edgeIter.Face1;
-                if ( ( face0 != null && !strip.IsInStrip( face0 ) ) && face1 != null && !strip.IsMarked( face1 ) )
+                if ( ( face0 is not null && !strip.IsInStrip( face0 ) ) && face1 is not null && !strip.IsMarked( face1 ) )
                 {
                     untouchedFace = face1;
                     break;
                 }
 
-                if ( ( face1 != null && !strip.IsInStrip( face1 ) ) && face0 != null && !strip.IsMarked( face0 ) )
+                if ( ( face1 is not null && !strip.IsInStrip( face1 ) ) && face0 is not null && !strip.IsMarked( face0 ) )
                 {
                     untouchedFace = face0;
                     break;
@@ -1059,7 +1056,7 @@ namespace NvTriStripDotNet
                     startInfo.ToV1 = ( edgeIter.V1 == v );
             }
 
-            return ( startInfo.StartFace != null );
+            return ( startInfo.StartFace is not null );
         }
 
         // internal int  CountRemainingTris(std.list<FaceInfo>.iterator iter, std.list<FaceInfo>.iterator  end)
@@ -1120,7 +1117,7 @@ namespace NvTriStripDotNet
         /// <summary>
         /// Finds a good starting point, namely one which has only one neighbor
         /// </summary>
-        private int FindStartPoint( List<FaceInfo> faceInfos, List<EdgeInfo> edgeInfos )
+        private int FindStartPoint( List<FaceInfo> faceInfos, List<EdgeInfo?> edgeInfos )
         {
             int bestCtr = -1;
             int bestIndex = -1;
@@ -1129,11 +1126,11 @@ namespace NvTriStripDotNet
             {
                 var ctr = 0;
 
-                if ( FindOtherFace( edgeInfos, faceInfos[i].V0, faceInfos[i].V1, faceInfos[i] ) == null )
+                if ( FindOtherFace( edgeInfos, faceInfos[i].V0, faceInfos[i].V1, faceInfos[i] ) is null )
                     ctr++;
-                if ( FindOtherFace( edgeInfos, faceInfos[i].V1, faceInfos[i].V2, faceInfos[i] ) == null )
+                if ( FindOtherFace( edgeInfos, faceInfos[i].V1, faceInfos[i].V2, faceInfos[i] ) is null )
                     ctr++;
-                if ( FindOtherFace( edgeInfos, faceInfos[i].V2, faceInfos[i].V0, faceInfos[i] ) == null )
+                if ( FindOtherFace( edgeInfos, faceInfos[i].V2, faceInfos[i].V0, faceInfos[i] ) is null )
                     ctr++;
                 if ( ctr > bestCtr )
                 {
@@ -1233,21 +1230,21 @@ namespace NvTriStripDotNet
         /// <summary>
         /// Returns the number of neighbors that this face has.
         /// </summary>
-        private int NumNeighbors( FaceInfo face, List<EdgeInfo> edgeInfoVec )
+        private int NumNeighbors( FaceInfo face, List<EdgeInfo?> edgeInfoVec )
         {
             var numNeighbors = 0;
 
-            if ( FindOtherFace( edgeInfoVec, face.V0, face.V1, face ) != null )
+            if ( FindOtherFace( edgeInfoVec, face.V0, face.V1, face ) is not null )
             {
                 numNeighbors++;
             }
 
-            if ( FindOtherFace( edgeInfoVec, face.V1, face.V2, face ) != null )
+            if ( FindOtherFace( edgeInfoVec, face.V1, face.V2, face ) is not null )
             {
                 numNeighbors++;
             }
 
-            if ( FindOtherFace( edgeInfoVec, face.V2, face.V0, face ) != null )
+            if ( FindOtherFace( edgeInfoVec, face.V2, face.V0, face ) is not null )
             {
                 numNeighbors++;
             }
@@ -1259,7 +1256,7 @@ namespace NvTriStripDotNet
         /// <summary>
         /// Builds the list of all face and edge infos.
         /// </summary>
-        private void BuildStripifyInfo( List<FaceInfo> faceInfos, List<EdgeInfo> edgeInfos, ushort maxIndex )
+        private void BuildStripifyInfo( List<FaceInfo> faceInfos, List<EdgeInfo?> edgeInfos, ushort maxIndex )
         {
             // reserve space for the face infos, but do not resize them.
             int numIndices = mIndices.Count;
@@ -1318,7 +1315,7 @@ namespace NvTriStripDotNet
                 }
                 else
                 {
-                    if ( edgeInfo01.Face1 != null )
+                    if ( edgeInfo01.Face1 is not null )
                     {
                         Debug.Write( "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n" );
                     }
@@ -1349,7 +1346,7 @@ namespace NvTriStripDotNet
                 }
                 else
                 {
-                    if ( edgeInfo12.Face1 != null )
+                    if ( edgeInfo12.Face1 is not null )
                     {
                         Debug.Write( "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n" );
                     }
@@ -1380,7 +1377,7 @@ namespace NvTriStripDotNet
                 }
                 else
                 {
-                    if ( edgeInfo20.Face1 != null )
+                    if ( edgeInfo20.Face1 is not null )
                     {
                         Debug.Write( "BuildStripifyInfo: > 2 triangles on an edge... uncertain consequences\n" );
                     }

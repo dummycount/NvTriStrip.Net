@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -10,7 +9,7 @@ namespace NvTriStripDotNet
     internal class StripInfo
     {
         public StripStartInfo StartInfo;
-        public List<FaceInfo> Faces;
+        public List<FaceInfo?> Faces;
         public int StripId;
         public int ExperimentId;
         public bool WasVisited;
@@ -26,7 +25,7 @@ namespace NvTriStripDotNet
             ExperimentId = experimentId;
             WasVisited = false;
             DegenerateCount = 0;
-            Faces = new List<FaceInfo>();
+            Faces = new List<FaceInfo?>();
         }
 
         /// <summary>
@@ -40,9 +39,9 @@ namespace NvTriStripDotNet
         }
 
         [MethodImpl( MethodImplOptions.AggressiveInlining )]
-        public bool IsInStrip( FaceInfo faceInfo )
+        public bool IsInStrip( FaceInfo? faceInfo )
         {
-            if ( faceInfo == null )
+            if ( faceInfo is null )
                 return false;
 
             return ( ExperimentId >= 0 ? faceInfo.TestStripId == StripId : faceInfo.StripId == StripId );
@@ -52,24 +51,26 @@ namespace NvTriStripDotNet
         /// Returns true if the input face and the current strip share an edge.
         /// </summary>
         /// <returns></returns>
-        public bool SharesEdge( FaceInfo faceInfo, List<EdgeInfo> edgeInfos )
+        public bool SharesEdge( FaceInfo? faceInfo, List<EdgeInfo?> edgeInfos )
         {
+			ArgumentNullException.ThrowIfNull(faceInfo);
+
             //check v0.v1 edge
             var currEdge = Stripifier.FindEdgeInfo( edgeInfos, faceInfo.V0, faceInfo.V1 );
 
-            if ( IsInStrip( currEdge.Face0 ) || IsInStrip( currEdge.Face1 ) )
+            if ( IsInStrip( currEdge?.Face0 ) || IsInStrip( currEdge?.Face1 ) )
                 return true;
 
             //check v1.v2 edge
             currEdge = Stripifier.FindEdgeInfo( edgeInfos, faceInfo.V1, faceInfo.V2 );
 
-            if ( IsInStrip( currEdge.Face0 ) || IsInStrip( currEdge.Face1 ) )
+            if ( IsInStrip( currEdge?.Face0 ) || IsInStrip( currEdge?.Face1 ) )
                 return true;
 
             //check v2.v0 edge
             currEdge = Stripifier.FindEdgeInfo( edgeInfos, faceInfo.V2, faceInfo.V0 );
 
-            if ( IsInStrip( currEdge.Face0 ) || IsInStrip( currEdge.Face1 ) )
+            if ( IsInStrip( currEdge?.Face0 ) || IsInStrip( currEdge?.Face1 ) )
                 return true;
 
             return false;
@@ -173,7 +174,7 @@ namespace NvTriStripDotNet
         /// <summary>
         /// Builds a strip forward as far as we can go, then builds backwards, and joins the two lists.
         /// </summary>
-        public void Build( List<EdgeInfo> edgeInfos, List<FaceInfo> faceInfos )
+        public void Build( List<EdgeInfo?> edgeInfos, List<FaceInfo> faceInfos )
         {
             // used in building the strips forward and backward
             var scratchIndices = new List<ushort>();
@@ -202,7 +203,7 @@ namespace NvTriStripDotNet
             int nv1 = v2;
 
             var nextFace = Stripifier.FindOtherFace( edgeInfos, nv0, nv1, StartInfo.StartFace );
-            while ( nextFace != null && !IsMarked( nextFace ) )
+            while ( nextFace is not null && !IsMarked( nextFace ) )
             {
                 //check to see if this next face is going to cause us to die soon
                 int testnv0 = nv1;
@@ -210,12 +211,12 @@ namespace NvTriStripDotNet
 
                 var nextNextFace = Stripifier.FindOtherFace( edgeInfos, testnv0, testnv1, nextFace );
 
-                if ( ( nextNextFace == null ) || ( IsMarked( nextNextFace ) ) )
+                if ( ( nextNextFace is null ) || ( IsMarked( nextNextFace ) ) )
                 {
                     //uh, oh, we're following a dead end, try swapping
                     var testNextFace = Stripifier.FindOtherFace( edgeInfos, nv0, testnv1, nextFace );
 
-                    if ( ( ( testNextFace != null ) && !IsMarked( testNextFace ) ) )
+                    if ( ( ( testNextFace is not null ) && !IsMarked( testNextFace ) ) )
                     {
                         //we only swap if it buys us something
 
@@ -267,7 +268,7 @@ namespace NvTriStripDotNet
             nv0 = v1;
             nv1 = v0;
             nextFace = Stripifier.FindOtherFace( edgeInfos, nv0, nv1, StartInfo.StartFace );
-            while ( nextFace != null && !IsMarked( nextFace ) )
+            while ( nextFace is not null && !IsMarked( nextFace ) )
             {
                 //this tests to see if a face is "unique", meaning that its vertices aren't already in the list
                 // so, strips which "wrap-around" are not allowed
@@ -280,11 +281,11 @@ namespace NvTriStripDotNet
 
                 var nextNextFace = Stripifier.FindOtherFace( edgeInfos, testnv0, testnv1, nextFace );
 
-                if ( ( nextNextFace == null ) || ( IsMarked( nextNextFace ) ) )
+                if ( ( nextNextFace is null ) || ( IsMarked( nextNextFace ) ) )
                 {
                     //uh, oh, we're following a dead end, try swapping
                     var testNextFace = Stripifier.FindOtherFace( edgeInfos, nv0, testnv1, nextFace );
-                    if ( ( ( testNextFace != null ) && !IsMarked( testNextFace ) ) )
+                    if ( ( ( testNextFace is not null ) && !IsMarked( testNextFace ) ) )
                     {
                         //we only swap if it buys us something
 
